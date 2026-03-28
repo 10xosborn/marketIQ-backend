@@ -1,0 +1,1665 @@
+{
+	"info": {
+		"_postman_id": "marketiq-api-collection-v1",
+		"name": "MarketIQ API",
+		"description": "MarketIQ — Micro-Business Intelligence Platform for Ghana's Informal Traders.\n\nThis collection covers all API endpoints for the MarketIQ backend, organized by module:\n- Health & API Info\n- Users (Onboarding)\n- Products (CRUD)\n- Sales (Recording & Summaries)\n- Inventory (Restocking & Alerts)\n- Analytics (Dashboard & Trends)\n- AI Recommendations (Claude-Powered)\n- Error Cases (Validation & Edge Cases)\n\n## Setup\n1. Import this collection into Postman\n2. Import the companion environment file or set these variables:\n   - `base_url`: http://localhost:5000\n   - `product_id`: (auto-set after creating/listing products)\n   - `sale_id`: (auto-set after recording a sale)\n3. Run 'Seed Database' first, then test endpoints in order.\n\n## Authentication\nThe backend uses a dummy user (Ama Mensah) for the hackathon. No auth token required.\n\n## Rate Limits\n- General: 100 requests / 15 minutes\n- AI endpoints: 10 requests / hour",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"variable": [
+		{
+			"key": "base_url",
+			"value": "http://localhost:5000",
+			"type": "string"
+		},
+		{
+			"key": "api_url",
+			"value": "{{base_url}}/api/v1",
+			"type": "string"
+		},
+		{
+			"key": "product_id",
+			"value": "",
+			"type": "string",
+			"description": "Auto-populated after creating or listing products"
+		},
+		{
+			"key": "sale_id",
+			"value": "",
+			"type": "string",
+			"description": "Auto-populated after recording a sale"
+		},
+		{
+			"key": "second_product_id",
+			"value": "",
+			"type": "string",
+			"description": "Second product ID for testing"
+		}
+	],
+	"item": [
+		{
+			"name": "0. Health & Info",
+			"description": "Health check and API information endpoints. No authentication required.",
+			"item": [
+				{
+					"name": "Health Check",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('Health check returns 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test('Response has correct structure', function () {",
+									"    var json = pm.response.json();",
+									"    pm.expect(json.success).to.eql(true);",
+									"    pm.expect(json.message).to.eql('MarketIQ API is running');",
+									"    pm.expect(json.version).to.eql('1.0.0');",
+									"    pm.expect(json).to.have.property('ai');",
+									"    pm.expect(json.ai).to.have.property('available');",
+									"    pm.expect(json.ai).to.have.property('model');",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/health",
+							"host": ["{{base_url}}"],
+							"path": ["health"]
+						},
+						"description": "Returns server health status, version, timestamp, and AI availability. Does NOT require authentication."
+					}
+				},
+				{
+					"name": "API Info",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('API info returns 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test('Lists all endpoint groups', function () {",
+									"    var json = pm.response.json();",
+									"    pm.expect(json.data || json).to.have.property('endpoints');",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{api_url}}",
+							"host": ["{{api_url}}"]
+						},
+						"description": "Returns API version, description, and list of available endpoint groups."
+					}
+				},
+				{
+					"name": "404 — Invalid Route",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('Returns 404 for unknown route', function () {",
+									"    pm.response.to.have.status(404);",
+									"});",
+									"",
+									"pm.test('Error response has correct format', function () {",
+									"    var json = pm.response.json();",
+									"    pm.expect(json.success).to.eql(false);",
+									"    pm.expect(json.error.code).to.eql('ROUTE_NOT_FOUND');",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{api_url}}/nonexistent-route",
+							"host": ["{{api_url}}"],
+							"path": ["nonexistent-route"]
+						},
+						"description": "Tests 404 handler for unmatched routes."
+					}
+				}
+			]
+		},
+		{
+			"name": "1. Users (Onboarding)",
+			"description": "User onboarding and profile management. The demo trader is Ama Mensah from Makola Market, Accra.",
+			"item": [
+				{
+					"name": "Onboard User (Ama Mensah)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('Onboarding succeeds with 201', function () {",
+									"    pm.response.to.have.status(201);",
+									"});",
+									"",
+									"pm.test('User data is correct', function () {",
+									"    var json = pm.response.json();",
+									"    pm.expect(json.success).to.eql(true);",
+									"    pm.expect(json.data.name).to.eql('Ama Mensah');",
+									"    pm.expect(json.data.businessName).to.eql(\"Ama's Provisions Store\");",
+									"    pm.expect(json.data.onboardingCompleted).to.eql(true);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"name\": \"Ama Mensah\",\n  \"phone\": \"+233201234567\",\n  \"businessName\": \"Ama's Provisions Store\",\n  \"businessType\": \"market_trader\",\n  \"location\": {\n    \"market\": \"Makola Market\",\n    \"city\": \"Accra\",\n    \"region\": \"Greater Accra\"\n  },\n  \"businessStartDate\": \"2023-06-15T00:00:00.000Z\",\n  \"averageMonthlyRevenue\": 8500,\n  \"numberOfEmployees\": 1,\n  \"preferredLanguage\": \"en\"\n}"
+						},
+						"url": {
+							"raw": "{{api_url}}/users/onboard",
+							"host": ["{{api_url}}"],
+							"path": ["users", "onboard"]
+						},
+						"description": "Creates or updates the user profile during onboarding. Idempotent — safe to call multiple times."
+					}
+				},
+				{
+					"name": "Get Current User (Me)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('Get user returns 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test('Returns Ama Mensah profile', function () {",
+									"    var json = pm.response.json();",
+									"    pm.expect(json.data.name).to.eql('Ama Mensah');",
+									"    pm.expect(json.data.businessType).to.eql('market_trader');",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{api_url}}/users/me",
+							"host": ["{{api_url}}"],
+							"path": ["users", "me"]
+						},
+						"description": "Retrieves the current user's profile."
+					}
+				},
+				{
+					"name": "Update User Profile",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('Update returns 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test('Employee count updated', function () {",
+									"    var json = pm.response.json();",
+									"    pm.expect(json.data.numberOfEmployees).to.eql(2);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"numberOfEmployees\": 2,\n  \"averageMonthlyRevenue\": 9200\n}"
+						},
+						"url": {
+							"raw": "{{api_url}}/users/me",
+							"host": ["{{api_url}}"],
+							"path": ["users", "me"]
+						},
+						"description": "Updates specific fields of the user profile. At least one field must be provided."
+					}
+				},
+				{
+					"name": "Update User — Empty Body (Error)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('Empty update returns 400', function () {",
+									"    pm.response.to.have.status(400);",
+									"});",
+									"",
+									"pm.test('Validation error returned', function () {",
+									"    var json = pm.response.json();",
+									"    pm.expect(json.success).to.eql(false);",
+									"    pm.expect(json.error.code).to.eql('VALIDATION_ERROR');",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{}"
+						},
+						"url": {
+							"raw": "{{api_url}}/users/me",
+							"host": ["{{api_url}}"],
+							"path": ["users", "me"]
+						},
+						"description": "Tests validation: empty update body should return 400."
+					}
+				}
+			]
+		},
+		{
+			"name": "2. Products",
+			"description": "Product CRUD operations. Products are the core data model — everything (sales, inventory, AI) depends on them.",
+			"item": [
+				{
+					"name": "Create Product — Premium Rice",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('Product created with 201', function () {",
+									"    pm.response.to.have.status(201);",
+									"});",
+									"",
+									"pm.test('Product data correct', function () {",
+									"    var json = pm.response.json();",
+									"    pm.expect(json.data.name).to.eql('Premium Rice (5kg)');",
+									"    pm.expect(json.data.costPrice).to.eql(85);",
+									"    pm.expect(json.data.sellingPrice).to.eql(110);",
+									"    pm.collectionVariables.set('product_id', json.data._id);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"name\": \"Premium Rice (5kg)\",\n  \"category\": \"food\",\n  \"unit\": \"bags\",\n  \"costPrice\": 85,\n  \"sellingPrice\": 110,\n  \"currentStock\": 50,\n  \"reorderLevel\": 15,\n  \"supplier\": {\n    \"name\": \"Tema Wholesale\",\n    \"phone\": \"+233201111111\",\n    \"location\": \"Tema\"\n  }\n}"
+						},
+						"url": {
+							"raw": "{{api_url}}/products",
+							"host": ["{{api_url}}"],
+							"path": ["products"]
+						},
+						"description": "Creates a new product. Auto-saves the product_id variable for subsequent requests."
+					}
+				},
+				{
+					"name": "Create Product — Cooking Oil",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('Second product created', function () {",
+									"    pm.response.to.have.status(201);",
+									"    var json = pm.response.json();",
+									"    pm.collectionVariables.set('second_product_id', json.data._id);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"name\": \"Cooking Oil (1L)\",\n  \"category\": \"food\",\n  \"unit\": \"litres\",\n  \"costPrice\": 28,\n  \"sellingPrice\": 38,\n  \"currentStock\": 30,\n  \"reorderLevel\": 10,\n  \"supplier\": {\n    \"name\": \"Accra Supplies\",\n    \"phone\": \"+233202222222\",\n    \"location\": \"Accra\"\n  }\n}"
+						},
+						"url": {
+							"raw": "{{api_url}}/products",
+							"host": ["{{api_url}}"],
+							"path": ["products"]
+						},
+						"description": "Creates a second product to test multi-product scenarios."
+					}
+				},
+				{
+					"name": "Create Product — Duplicate Name (Error)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('Duplicate returns 409', function () {",
+									"    pm.response.to.have.status(409);",
+									"});",
+									"",
+									"pm.test('Conflict error code', function () {",
+									"    var json = pm.response.json();",
+									"    pm.expect(json.error.code).to.eql('CONFLICT');",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"name\": \"Premium Rice (5kg)\",\n  \"category\": \"food\",\n  \"costPrice\": 85,\n  \"sellingPrice\": 110\n}"
+						},
+						"url": {
+							"raw": "{{api_url}}/products",
+							"host": ["{{api_url}}"],
+							"path": ["products"]
+						},
+						"description": "Tests duplicate product name detection — should return 409 Conflict."
+					}
+				},
+				{
+					"name": "Create Product — Missing Name (Error)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('Missing name returns 400', function () {",
+									"    pm.response.to.have.status(400);",
+									"});",
+									"",
+									"pm.test('Validation error with details', function () {",
+									"    var json = pm.response.json();",
+									"    pm.expect(json.error.code).to.eql('VALIDATION_ERROR');",
+									"    pm.expect(json.error.details).to.be.an('array');",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"costPrice\": 50,\n  \"sellingPrice\": 70\n}"
+						},
+						"url": {
+							"raw": "{{api_url}}/products",
+							"host": ["{{api_url}}"],
+							"path": ["products"]
+						},
+						"description": "Tests Zod validation — missing required 'name' field."
+					}
+				},
+				{
+					"name": "List All Products",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('List returns 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test('Returns paginated array', function () {",
+									"    var json = pm.response.json();",
+									"    pm.expect(json.data).to.be.an('array');",
+									"    pm.expect(json.meta.pagination).to.have.property('total');",
+									"    pm.expect(json.meta.pagination).to.have.property('totalPages');",
+									"    if (json.data.length > 0 && !pm.collectionVariables.get('product_id')) {",
+									"        pm.collectionVariables.set('product_id', json.data[0]._id);",
+									"    }",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{api_url}}/products?page=1&limit=20&sortBy=createdAt&sortOrder=desc",
+							"host": ["{{api_url}}"],
+							"path": ["products"],
+							"query": [
+								{ "key": "page", "value": "1" },
+								{ "key": "limit", "value": "20" },
+								{ "key": "sortBy", "value": "createdAt" },
+								{ "key": "sortOrder", "value": "desc" }
+							]
+						},
+						"description": "Lists all products with pagination. Supports search, category filter, and sorting."
+					}
+				},
+				{
+					"name": "List Products — Filter by Category",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{api_url}}/products?category=food",
+							"host": ["{{api_url}}"],
+							"path": ["products"],
+							"query": [
+								{ "key": "category", "value": "food" }
+							]
+						},
+						"description": "Filters products by category."
+					}
+				},
+				{
+					"name": "List Products — Search by Name",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{api_url}}/products?search=rice",
+							"host": ["{{api_url}}"],
+							"path": ["products"],
+							"query": [
+								{ "key": "search", "value": "rice" }
+							]
+						},
+						"description": "Case-insensitive search on product name."
+					}
+				},
+				{
+					"name": "Get Product by ID",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('Get product returns 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test('Returns single product', function () {",
+									"    var json = pm.response.json();",
+									"    pm.expect(json.data).to.have.property('name');",
+									"    pm.expect(json.data).to.have.property('costPrice');",
+									"    pm.expect(json.data).to.have.property('sellingPrice');",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{api_url}}/products/{{product_id}}",
+							"host": ["{{api_url}}"],
+							"path": ["products", "{{product_id}}"]
+						},
+						"description": "Fetches a single product by its MongoDB ObjectId."
+					}
+				},
+				{
+					"name": "Get Product — Invalid ID (Error)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('Invalid ID returns 400', function () {",
+									"    pm.response.to.have.status(400);",
+									"});",
+									"",
+									"pm.test('CastError handled', function () {",
+									"    var json = pm.response.json();",
+									"    pm.expect(json.error.code).to.eql('INVALID_ID');",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{api_url}}/products/invalid-id-here",
+							"host": ["{{api_url}}"],
+							"path": ["products", "invalid-id-here"]
+						},
+						"description": "Tests CastError handling for malformed ObjectId."
+					}
+				},
+				{
+					"name": "Get Product — Not Found (Error)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('Not found returns 404', function () {",
+									"    pm.response.to.have.status(404);",
+									"});",
+									"",
+									"pm.test('NotFound error code', function () {",
+									"    var json = pm.response.json();",
+									"    pm.expect(json.error.code).to.eql('NOT_FOUND');",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{api_url}}/products/65a1b2c3d4e5f6a7b8c9d999",
+							"host": ["{{api_url}}"],
+							"path": ["products", "65a1b2c3d4e5f6a7b8c9d999"]
+						},
+						"description": "Tests NotFoundError for valid ObjectId that doesn't exist."
+					}
+				},
+				{
+					"name": "Update Product",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('Update returns 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test('Selling price updated', function () {",
+									"    var json = pm.response.json();",
+									"    pm.expect(json.data.sellingPrice).to.eql(115);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"sellingPrice\": 115,\n  \"reorderLevel\": 20\n}"
+						},
+						"url": {
+							"raw": "{{api_url}}/products/{{product_id}}",
+							"host": ["{{api_url}}"],
+							"path": ["products", "{{product_id}}"]
+						},
+						"description": "Updates specific product fields. At least one field required."
+					}
+				},
+				{
+					"name": "Delete Product (Soft-Delete)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('Delete returns 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "DELETE",
+						"header": [],
+						"url": {
+							"raw": "{{api_url}}/products/{{second_product_id}}",
+							"host": ["{{api_url}}"],
+							"path": ["products", "{{second_product_id}}"]
+						},
+						"description": "Soft-deletes a product (sets isActive=false). Historical sales data is preserved."
+					}
+				}
+			]
+		},
+		{
+			"name": "3. Sales",
+			"description": "Sale recording with auto-calculated profit, stock deduction, and inventory audit trail.",
+			"item": [
+				{
+					"name": "Record Sale — Premium Rice (5 bags)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('Sale recorded with 201', function () {",
+									"    pm.response.to.have.status(201);",
+									"});",
+									"",
+									"pm.test('Profit auto-calculated', function () {",
+									"    var json = pm.response.json();",
+									"    pm.expect(json.data.profit).to.be.above(0);",
+									"    pm.expect(json.data.totalRevenue).to.be.above(0);",
+									"    pm.expect(json.data.profitMargin).to.be.above(0);",
+									"    pm.expect(json.data.product.remainingStock).to.be.a('number');",
+									"    pm.collectionVariables.set('sale_id', json.data._id);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"productId\": \"{{product_id}}\",\n  \"quantity\": 5,\n  \"unitSellingPrice\": 115,\n  \"notes\": \"Bulk customer from Kaneshie market\"\n}"
+						},
+						"url": {
+							"raw": "{{api_url}}/sales",
+							"host": ["{{api_url}}"],
+							"path": ["sales"]
+						},
+						"description": "Records a sale. Automatically:\n- Validates sufficient stock\n- Calculates profit/loss via pre-save hook\n- Deducts stock from product\n- Creates inventory movement record"
+					}
+				},
+				{
+					"name": "Record Sale — Custom Date",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"productId\": \"{{product_id}}\",\n  \"quantity\": 3,\n  \"saleDate\": \"2026-03-25T10:00:00.000Z\",\n  \"notes\": \"Backdated sale — customer paid earlier\"\n}"
+						},
+						"url": {
+							"raw": "{{api_url}}/sales",
+							"host": ["{{api_url}}"],
+							"path": ["sales"]
+						},
+						"description": "Records a sale with a specific date (for backdating missed entries). Uses product's default selling price."
+					}
+				},
+				{
+					"name": "Record Sale — Insufficient Stock (Error)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('Insufficient stock returns 400', function () {",
+									"    pm.response.to.have.status(400);",
+									"});",
+									"",
+									"pm.test('INSUFFICIENT_STOCK error code', function () {",
+									"    var json = pm.response.json();",
+									"    pm.expect(json.error.code).to.eql('INSUFFICIENT_STOCK');",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"productId\": \"{{product_id}}\",\n  \"quantity\": 99999\n}"
+						},
+						"url": {
+							"raw": "{{api_url}}/sales",
+							"host": ["{{api_url}}"],
+							"path": ["sales"]
+						},
+						"description": "Tests insufficient stock validation — should return 400 with stock info."
+					}
+				},
+				{
+					"name": "Record Sale — Invalid Product (Error)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('Invalid product returns 404', function () {",
+									"    pm.response.to.have.status(404);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"productId\": \"65a1b2c3d4e5f6a7b8c9d999\",\n  \"quantity\": 1\n}"
+						},
+						"url": {
+							"raw": "{{api_url}}/sales",
+							"host": ["{{api_url}}"],
+							"path": ["sales"]
+						},
+						"description": "Tests sale with non-existent product ID."
+					}
+				},
+				{
+					"name": "List Sales",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('List sales returns 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test('Returns paginated sales', function () {",
+									"    var json = pm.response.json();",
+									"    pm.expect(json.data).to.be.an('array');",
+									"    pm.expect(json.meta.pagination).to.have.property('total');",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{api_url}}/sales?page=1&limit=20&sortBy=saleDate&sortOrder=desc",
+							"host": ["{{api_url}}"],
+							"path": ["sales"],
+							"query": [
+								{ "key": "page", "value": "1" },
+								{ "key": "limit", "value": "20" },
+								{ "key": "sortBy", "value": "saleDate" },
+								{ "key": "sortOrder", "value": "desc" }
+							]
+						},
+						"description": "Lists all sales with pagination, date range, and sorting options."
+					}
+				},
+				{
+					"name": "List Sales — Filter by Product",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{api_url}}/sales?productId={{product_id}}",
+							"host": ["{{api_url}}"],
+							"path": ["sales"],
+							"query": [
+								{ "key": "productId", "value": "{{product_id}}" }
+							]
+						},
+						"description": "Filters sales for a specific product."
+					}
+				},
+				{
+					"name": "Get Sale by ID",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('Get sale returns 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test('Sale has product details', function () {",
+									"    var json = pm.response.json();",
+									"    pm.expect(json.data).to.have.property('productId');",
+									"    pm.expect(json.data).to.have.property('profit');",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{api_url}}/sales/{{sale_id}}",
+							"host": ["{{api_url}}"],
+							"path": ["sales", "{{sale_id}}"]
+						},
+						"description": "Gets a single sale with populated product details."
+					}
+				},
+				{
+					"name": "Daily Sales Summary (Today)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('Daily summary returns 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test('Summary has metrics', function () {",
+									"    var json = pm.response.json();",
+									"    pm.expect(json.data).to.have.property('summary');",
+									"    pm.expect(json.data).to.have.property('productBreakdown');",
+									"    pm.expect(json.data.summary).to.have.property('totalRevenue');",
+									"    pm.expect(json.data.summary).to.have.property('totalProfit');",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{api_url}}/sales/daily-summary",
+							"host": ["{{api_url}}"],
+							"path": ["sales", "daily-summary"]
+						},
+						"description": "Gets today's sales summary with total revenue, profit, and per-product breakdown."
+					}
+				},
+				{
+					"name": "Daily Summary — Specific Date",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{api_url}}/sales/daily-summary?date=2026-03-25",
+							"host": ["{{api_url}}"],
+							"path": ["sales", "daily-summary"],
+							"query": [
+								{ "key": "date", "value": "2026-03-25" }
+							]
+						},
+						"description": "Gets sales summary for a specific historical date."
+					}
+				}
+			]
+		},
+		{
+			"name": "4. Inventory",
+			"description": "Inventory management: restocking, movement tracking, and intelligent restock alerts.",
+			"item": [
+				{
+					"name": "Record Restock",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('Restock returns 201', function () {",
+									"    pm.response.to.have.status(201);",
+									"});",
+									"",
+									"pm.test('Stock increased', function () {",
+									"    var json = pm.response.json();",
+									"    pm.expect(json.data.product.currentStock).to.be.above(json.data.product.previousStock);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"productId\": \"{{product_id}}\",\n  \"quantity\": 100,\n  \"unitCost\": 82,\n  \"notes\": \"Bulk order from Tema Wholesale — got 3% discount\"\n}"
+						},
+						"url": {
+							"raw": "{{api_url}}/inventory/restock",
+							"host": ["{{api_url}}"],
+							"path": ["inventory", "restock"]
+						},
+						"description": "Records a restock (purchase from supplier). Updates product stock and cost price."
+					}
+				},
+				{
+					"name": "Restock — Invalid Product (Error)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('Invalid product returns 404', function () {",
+									"    pm.response.to.have.status(404);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"productId\": \"65a1b2c3d4e5f6a7b8c9d999\",\n  \"quantity\": 50,\n  \"unitCost\": 80\n}"
+						},
+						"url": {
+							"raw": "{{api_url}}/inventory/restock",
+							"host": ["{{api_url}}"],
+							"path": ["inventory", "restock"]
+						},
+						"description": "Tests restock with non-existent product."
+					}
+				},
+				{
+					"name": "Get Inventory Movements",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('Movements returns 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test('Returns paginated movements', function () {",
+									"    var json = pm.response.json();",
+									"    pm.expect(json.data).to.be.an('array');",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{api_url}}/inventory/movements?page=1&limit=20",
+							"host": ["{{api_url}}"],
+							"path": ["inventory", "movements"],
+							"query": [
+								{ "key": "page", "value": "1" },
+								{ "key": "limit", "value": "20" }
+							]
+						},
+						"description": "Lists all inventory movements (sales + restocks) with pagination."
+					}
+				},
+				{
+					"name": "Movements — Filter by Type (Restock)",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{api_url}}/inventory/movements?type=restock",
+							"host": ["{{api_url}}"],
+							"path": ["inventory", "movements"],
+							"query": [
+								{ "key": "type", "value": "restock" }
+							]
+						},
+						"description": "Filters movements to show restocks only."
+					}
+				},
+				{
+					"name": "Movements — Filter by Product",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{api_url}}/inventory/movements?productId={{product_id}}",
+							"host": ["{{api_url}}"],
+							"path": ["inventory", "movements"],
+							"query": [
+								{ "key": "productId", "value": "{{product_id}}" }
+							]
+						},
+						"description": "Shows movement history for a specific product."
+					}
+				},
+				{
+					"name": "Restock Alerts",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('Alerts returns 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test('Returns array of alerts', function () {",
+									"    var json = pm.response.json();",
+									"    pm.expect(json.data).to.be.an('array');",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{api_url}}/inventory/alerts",
+							"host": ["{{api_url}}"],
+							"path": ["inventory", "alerts"]
+						},
+						"description": "Returns products needing restock, sorted by urgency (critical > high > medium). Uses sales velocity to predict stockout dates."
+					}
+				}
+			]
+		},
+		{
+			"name": "5. Analytics",
+			"description": "Business analytics dashboard, profit/loss breakdown, trends, and top products.",
+			"item": [
+				{
+					"name": "Dashboard — 30 Day Overview",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('Dashboard returns 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test('Has current metrics and growth', function () {",
+									"    var json = pm.response.json();",
+									"    pm.expect(json.data).to.have.property('current');",
+									"    pm.expect(json.data).to.have.property('growth');",
+									"    pm.expect(json.data).to.have.property('products');",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{api_url}}/analytics/dashboard?period=30d",
+							"host": ["{{api_url}}"],
+							"path": ["analytics", "dashboard"],
+							"query": [
+								{ "key": "period", "value": "30d" }
+							]
+						},
+						"description": "Dashboard overview showing revenue, profit, transactions, growth vs. previous period, and product stats."
+					}
+				},
+				{
+					"name": "Dashboard — 7 Day",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{api_url}}/analytics/dashboard?period=7d",
+							"host": ["{{api_url}}"],
+							"path": ["analytics", "dashboard"],
+							"query": [
+								{ "key": "period", "value": "7d" }
+							]
+						},
+						"description": "Dashboard for last 7 days."
+					}
+				},
+				{
+					"name": "Dashboard — Today",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{api_url}}/analytics/dashboard?period=today",
+							"host": ["{{api_url}}"],
+							"path": ["analytics", "dashboard"],
+							"query": [
+								{ "key": "period", "value": "today" }
+							]
+						},
+						"description": "Dashboard for today only."
+					}
+				},
+				{
+					"name": "Profit/Loss Breakdown (Daily)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('P&L returns 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test('Has totals and breakdown', function () {",
+									"    var json = pm.response.json();",
+									"    pm.expect(json.data).to.have.property('totals');",
+									"    pm.expect(json.data).to.have.property('breakdown');",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{api_url}}/analytics/profit-loss?groupBy=day",
+							"host": ["{{api_url}}"],
+							"path": ["analytics", "profit-loss"],
+							"query": [
+								{ "key": "groupBy", "value": "day" }
+							]
+						},
+						"description": "Profit/loss breakdown grouped by day. Also available grouped by 'week' or 'month'."
+					}
+				},
+				{
+					"name": "Profit/Loss — Weekly Grouping",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{api_url}}/analytics/profit-loss?groupBy=week",
+							"host": ["{{api_url}}"],
+							"path": ["analytics", "profit-loss"],
+							"query": [
+								{ "key": "groupBy", "value": "week" }
+							]
+						},
+						"description": "Weekly profit/loss breakdown."
+					}
+				},
+				{
+					"name": "Revenue Trends (30 Days)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('Trends returns 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test('Has data points', function () {",
+									"    var json = pm.response.json();",
+									"    pm.expect(json.data.dataPoints).to.be.an('array');",
+									"    pm.expect(json.data.metric).to.eql('revenue');",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{api_url}}/analytics/trends?period=30d&metric=revenue",
+							"host": ["{{api_url}}"],
+							"path": ["analytics", "trends"],
+							"query": [
+								{ "key": "period", "value": "30d" },
+								{ "key": "metric", "value": "revenue" }
+							]
+						},
+						"description": "Revenue trend data for charting. Available metrics: revenue, profit, transactions, items_sold."
+					}
+				},
+				{
+					"name": "Profit Trends (30 Days)",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{api_url}}/analytics/trends?period=30d&metric=profit",
+							"host": ["{{api_url}}"],
+							"path": ["analytics", "trends"],
+							"query": [
+								{ "key": "period", "value": "30d" },
+								{ "key": "metric", "value": "profit" }
+							]
+						},
+						"description": "Profit trend data for charting."
+					}
+				},
+				{
+					"name": "Top Products — By Profit",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('Top products returns 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test('Returns ranked products', function () {",
+									"    var json = pm.response.json();",
+									"    pm.expect(json.data.products).to.be.an('array');",
+									"    pm.expect(json.data.sortedBy).to.eql('profit');",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{api_url}}/analytics/top-products?period=30d&sortBy=profit&limit=10",
+							"host": ["{{api_url}}"],
+							"path": ["analytics", "top-products"],
+							"query": [
+								{ "key": "period", "value": "30d" },
+								{ "key": "sortBy", "value": "profit" },
+								{ "key": "limit", "value": "10" }
+							]
+						},
+						"description": "Top-performing products ranked by profit. Also sortable by 'revenue' or 'quantity'."
+					}
+				},
+				{
+					"name": "Top Products — By Revenue",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{api_url}}/analytics/top-products?period=30d&sortBy=revenue&limit=5",
+							"host": ["{{api_url}}"],
+							"path": ["analytics", "top-products"],
+							"query": [
+								{ "key": "period", "value": "30d" },
+								{ "key": "sortBy", "value": "revenue" },
+								{ "key": "limit", "value": "5" }
+							]
+						},
+						"description": "Top products by revenue."
+					}
+				}
+			]
+		},
+		{
+			"name": "6. AI Recommendations",
+			"description": "Claude AI-powered business intelligence. Rate limited to 10 requests/hour. Falls back to statistical calculations if Claude is unavailable.",
+			"item": [
+				{
+					"name": "Demand Prediction",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('Demand prediction returns 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test('Has prediction data', function () {",
+									"    var json = pm.response.json();",
+									"    pm.expect(json.data.recommendation).to.have.property('predictedDemand');",
+									"    pm.expect(json.data.recommendation).to.have.property('confidence');",
+									"    pm.expect(json.data.recommendation).to.have.property('reasoning');",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"productId\": \"{{product_id}}\"\n}"
+						},
+						"url": {
+							"raw": "{{api_url}}/ai/demand-prediction",
+							"host": ["{{api_url}}"],
+							"path": ["ai", "demand-prediction"]
+						},
+						"description": "AI-powered demand forecast for a product. Returns predicted demand (7/14/30 days), trend, confidence score, reasoning, and actionable insights."
+					}
+				},
+				{
+					"name": "Price Recommendation",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('Price recommendation returns 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test('Has pricing analysis', function () {",
+									"    var json = pm.response.json();",
+									"    pm.expect(json.data.recommendation).to.have.property('recommendedPrice');",
+									"    pm.expect(json.data.recommendation).to.have.property('currentAnalysis');",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"productId\": \"{{product_id}}\"\n}"
+						},
+						"url": {
+							"raw": "{{api_url}}/ai/price-recommendation",
+							"host": ["{{api_url}}"],
+							"path": ["ai", "price-recommendation"]
+						},
+						"description": "Optimal pricing suggestion. Analyzes current margin, recommends price range, and projects profit impact."
+					}
+				},
+				{
+					"name": "Bulk Purchase Recommendations",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('Bulk purchase returns 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test('Has recommendations', function () {",
+									"    var json = pm.response.json();",
+									"    pm.expect(json.data.recommendation).to.have.property('recommendations');",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{}"
+						},
+						"url": {
+							"raw": "{{api_url}}/ai/bulk-purchase",
+							"host": ["{{api_url}}"],
+							"path": ["ai", "bulk-purchase"]
+						},
+						"description": "Bulk buying opportunities across all products. Identifies what to buy, how much, and when. No request body needed."
+					}
+				},
+				{
+					"name": "Business Credibility Report",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('Business report returns 201', function () {",
+									"    pm.response.to.have.status(201);",
+									"});",
+									"",
+									"pm.test('Has loan readiness data', function () {",
+									"    var json = pm.response.json();",
+									"    pm.expect(json.data).to.have.property('loanReadinessScore');",
+									"    pm.expect(json.data).to.have.property('metrics');",
+									"    pm.expect(json.data).to.have.property('topProducts');",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"periodDays\": 30\n}"
+						},
+						"url": {
+							"raw": "{{api_url}}/ai/business-report",
+							"host": ["{{api_url}}"],
+							"path": ["ai", "business-report"]
+						},
+						"description": "Generates a comprehensive business credibility report with loan readiness score (0-100), financial metrics, strengths/weaknesses, and improvement plan."
+					}
+				},
+				{
+					"name": "AI — Missing Product ID (Error)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('Missing productId returns 400', function () {",
+									"    pm.response.to.have.status(400);",
+									"});",
+									"",
+									"pm.test('Validation error', function () {",
+									"    var json = pm.response.json();",
+									"    pm.expect(json.error.code).to.eql('VALIDATION_ERROR');",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{}"
+						},
+						"url": {
+							"raw": "{{api_url}}/ai/demand-prediction",
+							"host": ["{{api_url}}"],
+							"path": ["ai", "demand-prediction"]
+						},
+						"description": "Tests validation — demand prediction requires a productId."
+					}
+				},
+				{
+					"name": "List Past Recommendations",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('Recommendations returns 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test('Returns array', function () {",
+									"    var json = pm.response.json();",
+									"    pm.expect(json.data).to.be.an('array');",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{api_url}}/ai/recommendations?limit=10",
+							"host": ["{{api_url}}"],
+							"path": ["ai", "recommendations"],
+							"query": [
+								{ "key": "limit", "value": "10" }
+							]
+						},
+						"description": "Lists all past AI recommendations. Can filter by type: demand_prediction, price_recommendation, bulk_purchase."
+					}
+				},
+				{
+					"name": "List Recommendations — By Type",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{api_url}}/ai/recommendations?type=demand_prediction&limit=5",
+							"host": ["{{api_url}}"],
+							"path": ["ai", "recommendations"],
+							"query": [
+								{ "key": "type", "value": "demand_prediction" },
+								{ "key": "limit", "value": "5" }
+							]
+						},
+						"description": "Filters past recommendations by type."
+					}
+				}
+			]
+		}
+	]
+}
