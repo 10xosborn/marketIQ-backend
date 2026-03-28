@@ -7,11 +7,13 @@ MarketIQ helps market traders (Makola, Kejetia, roadside sellers) track their sa
 ## Architecture
 
 **Modular Monolith** with Express.js, built for:
+
 - Clean separation of concerns (controllers → services → models)
 - Independent AI inference layer with graceful degradation
 - Production-ready error handling, logging, and security
 
 ### Tech Stack
+
 | Layer | Technology |
 |-------|-----------|
 | Runtime | Node.js 20+ |
@@ -25,6 +27,7 @@ MarketIQ helps market traders (Makola, Kejetia, roadside sellers) track their sa
 ## Quick Start
 
 ### Prerequisites
+
 - Node.js 20+
 - MongoDB (local or Atlas)
 - Anthropic API key (optional — app works without it in fallback mode)
@@ -54,19 +57,21 @@ npm run dev
 | `MONGODB_URI` | **Yes** | localhost:27017 | MongoDB connection string |
 | `ANTHROPIC_API_KEY` | No | - | Claude API key (AI features) |
 | `CLAUDE_MODEL` | No | claude-3-5-sonnet-20241022 | Claude model to use |
-| `CORS_ORIGIN` | No | http://localhost:3000 | Allowed CORS origin |
+| `CORS_ORIGIN` | No | <http://localhost:3000> | Allowed CORS origin |
 | `RATE_LIMIT_MAX` | No | 100 | Requests per 15-minute window |
 | `AI_RATE_LIMIT_MAX` | No | 10 | AI requests per hour |
 
 ## API Endpoints
 
 ### Health & Info
+
 | Method | Path | Description |
 |--------|------|-------------|
 | GET | `/health` | Health check + AI status |
 | GET | `/api/v1` | API info and available endpoints |
 
 ### Users (Onboarding)
+
 | Method | Path | Description |
 |--------|------|-------------|
 | POST | `/api/v1/users/onboard` | Create/update user profile |
@@ -74,6 +79,7 @@ npm run dev
 | PUT | `/api/v1/users/me` | Update profile |
 
 ### Products
+
 | Method | Path | Description |
 |--------|------|-------------|
 | POST | `/api/v1/products` | Add product |
@@ -83,6 +89,7 @@ npm run dev
 | DELETE | `/api/v1/products/:id` | Remove product (soft-delete) |
 
 ### Sales
+
 | Method | Path | Description |
 |--------|------|-------------|
 | POST | `/api/v1/sales` | Record a sale |
@@ -91,6 +98,7 @@ npm run dev
 | GET | `/api/v1/sales/:id` | Sale details |
 
 ### Inventory
+
 | Method | Path | Description |
 |--------|------|-------------|
 | POST | `/api/v1/inventory/restock` | Record restock |
@@ -98,6 +106,7 @@ npm run dev
 | GET | `/api/v1/inventory/alerts` | Restock alerts |
 
 ### Analytics (Dashboard)
+
 | Method | Path | Description |
 |--------|------|-------------|
 | GET | `/api/v1/analytics/dashboard` | Dashboard stats |
@@ -106,6 +115,7 @@ npm run dev
 | GET | `/api/v1/analytics/top-products` | Top performers |
 
 ### AI Recommendations
+
 | Method | Path | Description |
 |--------|------|-------------|
 | POST | `/api/v1/ai/demand-prediction` | Demand forecast |
@@ -124,9 +134,11 @@ MarketIQ uses Claude AI for four recommendation engines:
 4. **Business Credibility Report** — Generates loan readiness scores
 
 ### Graceful Degradation
+
 If Claude API is unavailable or unconfigured, all AI features fallback to statistical calculations (moving averages, cost-plus analysis). The app remains fully functional.
 
 ### Cost Control
+
 - AI endpoints rate-limited to **10 requests/hour per user**
 - In-memory response caching (24h for predictions, 12h for pricing)
 - Recommendations stored in MongoDB to avoid re-querying
@@ -161,7 +173,7 @@ src/
 └── server.js        # Entry point + graceful shutdown
 ```
 
-## 👥 Team
+## Team
 
 Built for **CBC UG Hackathon 2026** — Track 3: Economic Empowerment & Education
 

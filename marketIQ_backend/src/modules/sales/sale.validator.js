@@ -13,7 +13,7 @@ const saleQuerySchema = z.object({
   productId: z.string().optional(),
   startDate: z.string().optional(),
   endDate: z.string().optional(),
-  sortBy: z.enum(['saleDate', 'profit', 'totalRevenue', 'quantity']).optional().default('saleDate'),
+  sortBy: z.enum(['saleDate', 'profit', 'totalRevenue', 'quantity', 'createdAt']).optional().default('saleDate'),
   sortOrder: z.enum(['asc', 'desc']).optional().default('desc'),
   page: z.string().regex(/^\d+$/).optional().default('1'),
   limit: z.string().regex(/^\d+$/).optional().default('20'),
